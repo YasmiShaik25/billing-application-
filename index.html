@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sweet Scoop 🍦</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#fff7fb;color:#333}
+header{background:#ff6fae;color:white;padding:18px 7%;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:100}
+.logo{font-size:25px;font-weight:bold}
+.cart-btn{background:white;color:#ff4f98;border:none;padding:10px 18px;border-radius:25px;cursor:pointer;font-weight:bold;transition:.3s}
+.cart-btn:hover{transform:scale(1.08)}
+.hero{text-align:center;padding:50px 20px;background:#ffe3ef}
+.hero h1{font-size:42px;margin-bottom:10px}
+.hero p{font-size:18px;margin-bottom:20px}
+.search{width:90%;max-width:450px;padding:13px 18px;border:none;border-radius:25px;outline:none;font-size:16px}
+.categories{text-align:center;padding:25px 10px}
+.categories button{padding:9px 17px;margin:5px;border:1px solid #ff6fae;background:white;color:#ff4f98;border-radius:20px;cursor:pointer;transition:.3s}
+.categories button:hover,.categories button.active{background:#ff6fae;color:white;transform:translateY(-2px)}
+.products{width:90%;max-width:1100px;margin:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px;padding-bottom:50px}
+.card{background:white;border-radius:15px;overflow:hidden;box-shadow:0 5px 15px rgba(0,0,0,.1);transition:transform .3s,box-shadow .3s}
+.card:hover{transform:translateY(-7px);box-shadow:0 10px 25px rgba(0,0,0,.15)}
+.card-img{width:100%;height:180px;object-fit:cover}
+.card-content{padding:15px}
+.card h3{margin-bottom:6px}
+.card p{color:#777;font-size:14px;margin-bottom:12px}
+.price{color:#ff4f98;font-size:20px;font-weight:bold}
+.add-btn{float:right;border:none;background:#ff6fae;color:white;padding:8px 13px;border-radius:7px;cursor:pointer;transition:.3s}
+.add-btn:hover{background:#ff438f;transform:scale(1.05)}
+.cart{position:fixed;right:-400px;top:0;width:360px;max-width:90%;height:100%;background:white;z-index:200;padding:25px;box-shadow:-5px 0 20px rgba(0,0,0,.2);transition:right .4s ease;overflow-y:auto}
+.cart.open{right:0}
+.cart-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.close-cart{border:none;background:none;font-size:25px;cursor:pointer}
+.cart-item{border-bottom:1px solid #ddd;padding:12px 0}
+.cart-item h4{margin-bottom:7px}
+.quantity{display:flex;align-items:center;gap:8px}
+.quantity button{width:27px;height:27px;border:none;background:#ff6fae;color:white;border-radius:5px;cursor:pointer}
+.remove{background:#ff4444!important;width:auto!important;padding:4px 8px}
+.total{margin-top:20px;font-size:22px;font-weight:bold}
+.order-btn{width:100%;padding:13px;margin-top:15px;background:#ff6fae;color:white;border:none;border-radius:8px;font-size:16px;cursor:pointer;transition:.3s}
+.order-btn:hover{background:#ff438f;transform:translateY(-2px)}
+.ribbon{position:fixed;top:-25px;width:10px;height:18px;z-index:999;pointer-events:none;animation:ribbonFall 1.5s ease-out forwards}
+@keyframes ribbonFall{
+0%{transform:translateY(0) rotate(0deg);opacity:1}
+50%{transform:translateY(45vh) rotate(180deg)}
+100%{transform:translateY(105vh) rotate(360deg);opacity:0}
+}
+@media(max-width:500px){
+.hero h1{font-size:32px}.hero{padding:35px 15px}
+.cart{width:100%;max-width:100%}.ribbon{width:7px;height:14px}
+}
+</style>
+</head>
+<body>
+<header>
+<div class="logo">🍦 Sweet Scoop</div>
+<button class="cart-btn" onclick="openCart()">🛒 Cart (<span id="cartCount">0</span>)</button>
+</header>
+
+<section class="hero">
+<h1>Delicious Ice Cream 🍨</h1>
+<p>Fresh scoops. Happy moments.</p>
+<input type="text" id="searchInput" class="search" placeholder="🔍 Search ice cream..." oninput="searchProducts()">
+</section>
+
+<div class="categories">
+<button class="active" onclick="filterProducts('All',this)">All</button>
+<button onclick="filterProducts('Classic',this)">Classic</button>
+<button onclick="filterProducts('Fruit',this)">Fruit</button>
+<button onclick="filterProducts('Special',this)">Special</button>
+</div>
+
+<section class="products" id="products"></section>
+
+<div class="cart" id="cart">
+<div class="cart-header">
+<h2>🛒 Your Cart</h2>
+<button class="close-cart" onclick="closeCart()">×</button>
+</div>
+<div id="cartItems"></div>
+<div class="total">Total: ₹<span id="total">0</span></div>
+<button class="order-btn" onclick="placeOrder()">🛍️ Place Order</button>
+</div>
+
+<script>
+const products=[
+{id:1,name:"Chocolate",category:"Classic",price:80,image:"https://images.unsplash.com/photo-1570197788417-0e82375c9371?auto=format&fit=crop&w=600&q=80"},
+{id:2,name:"Vanilla",category:"Classic",price:60,image:"https://images.unsplash.com/photo-1576506295286-5cda18df43e7?auto=format&fit=crop&w=600&q=80"},
+{id:3,name:"Strawberry",category:"Fruit",price:70,image:"https://images.unsplash.com/photo-1580915411954-282cb1b0d780?auto=format&fit=crop&w=600&q=80"},
+{id:4,name:"Mango",category:"Fruit",price:75,image:"https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80"},
+{id:5,name:"Pistachio",category:"Special",price:100,image:"https://images.unsplash.com/photo-1567206563064-6f60f40a2b57?auto=format&fit=crop&w=600&q=80"},
+{id:6,name:"Cookies & Cream",category:"Special",price:110,image:"https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=600&q=80"}
+];
+let cart=[],currentCategory="All";
+
+function displayProducts(list=products){
+const container=document.getElementById("products");container.innerHTML="";
+if(!list.length){container.innerHTML="<p>No ice cream found 🍦</p>";return}
+list.forEach(product=>{
+const card=document.createElement("div");card.className="card";
+card.innerHTML=`<img class="card-img" src="${product.image}" alt="${product.name}">
+<div class="card-content"><h3>${product.name}</h3><p>Fresh and delicious ${product.name} ice cream.</p>
+<span class="price">₹${product.price}</span><button class="add-btn" onclick="addToCart(${product.id})">Add +</button></div>`;
+container.appendChild(card);
+});
+}
+
+function addToCart(id){
+const product=products.find(p=>p.id===id),existing=cart.find(item=>item.id===id);
+if(existing)existing.quantity++;else cart.push({...product,quantity:1});
+updateCart();ribbonShot();
+}
+
+function ribbonShot(){
+for(let i=0;i<40;i++){
+const ribbon=document.createElement("div");ribbon.className="ribbon";
+ribbon.style.left=Math.random()*100+"vw";
+ribbon.style.background=`hsl(${Math.random()*360},90%,60%)`;
+ribbon.style.animationDuration=(1+Math.random()*1.5)+"s";
+ribbon.style.animationDelay=Math.random()*.3+"s";
+document.body.appendChild(ribbon);
+setTimeout(()=>ribbon.remove(),3000);
+}
+}
+
+function updateCart(){
+const cartItems=document.getElementById("cartItems");cartItems.innerHTML="";
+let total=0,count=0;
+cart.forEach(item=>{
+total+=item.price*item.quantity;count+=item.quantity;
+const div=document.createElement("div");div.className="cart-item";
+div.innerHTML=`<h4>${item.name}</h4><p>₹${item.price} × ${item.quantity}</p>
+<div class="quantity"><button onclick="changeQuantity(${item.id},-1)">−</button>
+<span>${item.quantity}</span><button onclick="changeQuantity(${item.id},1)">+</button>
+<button class="remove" onclick="removeItem(${item.id})">🗑</button></div>`;
+cartItems.appendChild(div);
+});
+document.getElementById("total").textContent=total;
+document.getElementById("cartCount").textContent=count;
+}
+function changeQuantity(id,amount){
+const item=cart.find(item=>item.id===id);if(!item)return;
+item.quantity+=amount;if(item.quantity<=0)cart=cart.filter(item=>item.id!==id);updateCart();
+}
+function removeItem(id){cart=cart.filter(item=>item.id!==id);updateCart()}
+function openCart(){document.getElementById("cart").classList.add("open")}
+function closeCart(){document.getElementById("cart").classList.remove("open")}
+function filterProducts(category,button){
+currentCategory=category;
+document.querySelectorAll(".categories button").forEach(btn=>btn.classList.remove("active"));
+button.classList.add("active");searchProducts();
+}
+function searchProducts(){
+const text=document.getElementById("searchInput").value.toLowerCase();
+displayProducts(products.filter(product=>
+(currentCategory==="All"||product.category===currentCategory)&&
+product.name.toLowerCase().includes(text)));
+}
+function placeOrder(){
+if(!cart.length){alert("Your cart is empty! 🍦");return}
+const total=cart.reduce((sum,item)=>sum+item.price*item.quantity,0);
+alert("🎉 Order placed successfully!\n\nTotal Amount: ₹"+total+"\n\nThank you for ordering from Sweet Scoop! 🍨");
+cart=[];updateCart();closeCart();
+}
+displayProducts();
+</script>
+</body>
+</html>
